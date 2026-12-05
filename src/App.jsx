@@ -13,29 +13,6 @@ import Education from './components/Education.jsx'
 import Contact from './components/Contact.jsx'
 import Footer from './components/Footer.jsx'
 
-// Reveals elements with the .reveal class as they scroll into view.
-function useReveal(dep) {
-  useEffect(() => {
-    const els = document.querySelectorAll('.reveal:not(.is-visible)')
-    if (!('IntersectionObserver' in window)) {
-      els.forEach((el) => el.classList.add('is-visible'))
-      return
-    }
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible')
-            io.unobserve(entry.target)
-          }
-        }),
-      { threshold: 0.12 },
-    )
-    els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
-  }, [dep])
-}
-
 // Easter egg: ↑ ↑ ↓ ↓ ← → ← → B A makes it rain coins.
 const code = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']
 
@@ -56,9 +33,8 @@ function useCheatCode(onUnlock) {
 }
 
 export default function App() {
-  const { lang, t } = useLang()
+  const { t } = useLang()
   const [coins, setCoins] = useState(null)
-  useReveal(lang)
   useCheatCode(() => {
     setCoins(Date.now())
     setTimeout(() => setCoins(null), 3200)

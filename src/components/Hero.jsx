@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { profile, stats } from '../data.js'
 import { useLang } from '../i18n.jsx'
 import { useGithubActivity, timeAgo, verbs } from '../useGithub.js'
+import useLiquidReveal, { prefersReducedMotion } from '../effects/useLiquidReveal.js'
 import Sprite from '../pixel/Sprite.jsx'
-import PixelEdge from '../pixel/PixelEdge.jsx'
 
 // Used if the GitHub API does not answer.
 const fallback = [
@@ -14,40 +14,39 @@ const fallback = [
 ]
 
 // Fixed star positions so the sky looks the same on every render.
-const stars = Array.from({ length: 34 }, (_, i) => ({
+const stars = Array.from({ length: 40 }, (_, i) => ({
   left: (i * 47) % 100,
-  top: (i * 29) % 70,
-  delay: (i % 6) * 0.5,
-  big: i % 5 === 0,
+  top: (i * 29) % 90,
+  delay: (i % 6) * 0.6,
+  big: i % 7 === 0,
 }))
 
-function QuestLog() {
-  const { lang, t } = useLang()
+// Rotating window over the activity feed. Lives in Hero so both layers stay in sync.
+function useQuestLog() {
   const live = useGithubActivity(profile.github)
   const items = live && live.length ? live : fallback
   const [offset, setOffset] = useState(0)
-
   useEffect(() => {
-    if (items.length <= 3) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const id = setInterval(() => setOffset((o) => (o + 1) % items.length), 3200)
+    if (items.length <= 3 || prefersReducedMotion()) return
+    const id = setInterval(() => setOffset((o) => (o + 1) % items.length), 3600)
     return () => clearInterval(id)
   }, [items.length])
+  return { offset, visible: [0, 1, 2].map((i) => items[(offset + i) % items.length]).filter(Boolean) }
+}
 
-  const visible = [0, 1, 2].map((i) => items[(offset + i) % items.length]).filter(Boolean)
-
+function QuestLog({ log, interactive }) {
+  const { lang, t } = useLang()
   return (
-    <div className="questlog" aria-live="polite">
-      <div className="questlog__head pixel">
-        <span className="blink">▶</span> {t.hero.log}
-      </div>
+    <div className="questlog" data-debug="<QuestLog feed={github} />" aria-live={interactive ? 'polite' : undefined}>
+      <p className="questlog__head">
+        <span className="questlog__live" /> {t.hero.log}
+      </p>
       <ul>
-        {visible.map((item, i) => (
-          <li key={item.id + '-' + offset} style={{ animationDelay: `${i * 60}ms` }}>
-            <span className="questlog__plus">+</span>
+        {log.visible.map((item, i) => (
+          <li key={item.id + '-' + log.offset} style={{ animationDelay: `${i * 70}ms` }}>
             <span>
               {verbs[item.type][lang]}{' '}
-              {item.url ? (
+              {item.url && interactive ? (
                 <a href={item.url} target="_blank" rel="noreferrer">
                   {item.repo}
                 </a>
@@ -66,7 +65,7 @@ function QuestLog() {
 function PlayerCard() {
   const { t } = useLang()
   return (
-    <div className="player">
+    <div className="player" data-debug="<PlayerCard hp={3} />">
       <div className="player__top">
         <span className="pixel player__tag">{t.hero.player}</span>
         <span className="player__hearts" aria-hidden="true">
@@ -76,16 +75,16 @@ function PlayerCard() {
         </span>
       </div>
       <div className="player__body">
-        <div className="player__avatar">
-          <Sprite name="player" size={6} title="Pixel art of Pedro" />
+        <div className="player__avatar" data-debug="sprite 16×16">
+          <Sprite name="player" size={5} title="Pixel art of Pedro" />
         </div>
         <dl className="player__info">
           <div>
-            <dt className="pixel">{t.hero.class}</dt>
+            <dt>{t.hero.class}</dt>
             <dd>{t.hero.classValue}</dd>
           </div>
           <div>
-            <dt className="pixel">{t.hero.base}</dt>
+            <dt>{t.hero.base}</dt>
             <dd>{profile.location}</dd>
           </div>
         </dl>
@@ -93,7 +92,7 @@ function PlayerCard() {
       <ul className="stats">
         {stats.map((s) => (
           <li key={s.label}>
-            <span className="pixel">{s.label}</span>
+            <span>{s.label}</span>
             <span className={`bar bar--${s.color}`} role="img" aria-label={`${s.label}: ${s.value}/10`}>
               {Array.from({ length: 10 }, (_, i) => (
                 <i key={i} className={i < s.value ? 'on' : ''} />
@@ -106,10 +105,61 @@ function PlayerCard() {
   )
 }
 
+// Rendered twice: once normally, once as the "debug layer" the cursor reveals.
+// Both copies share the exact same layout; only colors and annotations change.
+function HeroContent({ log, debug = false }) {
+  const { t } = useLang()
+  const tab = debug ? -1 : undefined
+  return (
+    <div className="container hero__grid">
+      <div className="hero__copy">
+        {profile.available && (
+          <span className="badge" data-debug="status: available">
+            <span className="dot" /> {t.hero.badge}
+          </span>
+        )}
+        <h1 className="display" data-debug="<h1> Bricolage 800">
+          {t.hero.title}
+        </h1>
+        <p className="lead" data-debug="<p> max 54ch">
+          {t.hero.lead}
+        </p>
+        <div className="ctas" data-debug="<Actions />">
+          <a href="#projects" className="btn btn--gold" tabIndex={tab}>
+            <Sprite name="gamepad" size={2} /> {t.hero.ctaPrimary}
+          </a>
+          <a href="#contact" className="btn btn--ghost" tabIndex={tab}>
+            {t.hero.ctaSecondary}
+          </a>
+          <span className="hero__social">
+            <a href={profile.githubUrl} target="_blank" rel="noreferrer" tabIndex={tab}>
+              GitHub
+            </a>
+            <a href={profile.linkedinUrl} target="_blank" rel="noreferrer" tabIndex={tab}>
+              LinkedIn
+            </a>
+          </span>
+        </div>
+      </div>
+
+      <div className="hero__side">
+        <PlayerCard />
+        <QuestLog log={log} interactive={!debug} />
+      </div>
+    </div>
+  )
+}
+
 export default function Hero() {
   const { t } = useLang()
+  const host = useRef(null)
+  const layer = useRef(null)
+  const log = useQuestLog()
+  const [enabled] = useState(() => !prefersReducedMotion())
+  useLiquidReveal(host, layer, { enabled })
+
   return (
-    <section className="hero" id="top">
+    <section className="hero" id="top" ref={host}>
       <div className="sky" aria-hidden="true">
         {stars.map((s, i) => (
           <i
@@ -118,43 +168,22 @@ export default function Hero() {
             style={{ left: `${s.left}%`, top: `${s.top}%`, animationDelay: `${s.delay}s` }}
           />
         ))}
-        <Sprite name="cloud" size={6} className="cloud cloud--a" />
-        <Sprite name="cloud" size={4} className="cloud cloud--b" />
       </div>
 
-      <div className="container hero__grid">
-        <div className="hero__copy">
-          {profile.available && (
-            <span className="badge reveal">
-              <span className="dot" /> {t.hero.badge}
-            </span>
-          )}
-          <h1 className="display reveal">
-            {t.hero.titleA} <em>{t.hero.titleEm}</em> {t.hero.titleB}
-          </h1>
-          <p className="lead reveal">{t.hero.lead}</p>
-          <div className="ctas reveal">
-            <a href="#projects" className="btn btn--yellow">
-              <Sprite name="gamepad" size={2} /> {t.hero.ctaPrimary}
-            </a>
-            <a href={profile.linkedinUrl} target="_blank" rel="noreferrer" className="btn btn--outline-light">
-              LinkedIn ↗
-            </a>
-            <a href={profile.githubUrl} target="_blank" rel="noreferrer" className="btn btn--outline-light">
-              GitHub ↗
-            </a>
-          </div>
-        </div>
-
-        <div className="hero__side reveal">
-          <Sprite name="coffee" size={4} className="float float--coffee" />
-          <Sprite name="coin" size={4} className="float float--coin spin" />
-          <Sprite name="sparkle" size={4} className="float float--spark" />
-          <PlayerCard />
-          <QuestLog />
-        </div>
+      <div className="hero__layer">
+        <HeroContent log={log} />
       </div>
-      <PixelEdge color="#fff6e6" accent="#19c37d" />
+
+      <div className="hero__layer hero__layer--debug" ref={layer} aria-hidden="true" inert>
+        <span className="hero__debug-tag pixel">● {t.hero.debug} · 60 fps</span>
+        <HeroContent log={log} debug />
+      </div>
+
+      {enabled && (
+        <p className="hero__hint" aria-hidden="true">
+          <Sprite name="cursor" size={2} /> {t.hero.hint}
+        </p>
+      )}
     </section>
   )
 }
