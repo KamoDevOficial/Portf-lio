@@ -16,9 +16,9 @@ export default function Nav() {
 
   const links = [
     [t.nav.about, '#about'],
+    [t.nav.process, '#process'],
     [t.nav.projects, '#projects'],
     [t.nav.skills, '#skills'],
-    [t.nav.sideQuest, '#side-quest'],
     [t.nav.education, '#education'],
   ]
   const close = () => setOpen(false)
@@ -42,7 +42,7 @@ export default function Nav() {
           <span className={lang === 'en' ? 'is-on' : ''}>EN</span>
           <span className={lang === 'pt' ? 'is-on' : ''}>PT</span>
         </button>
-        <a href="#contact" className="btn btn--dark btn--sm nav__cta" onClick={close}>
+        <a href="#contact" className="btn btn--gold btn--sm nav__cta" onClick={close}>
           {t.nav.contact}
         </a>
         <button className="nav__toggle" aria-label={t.nav.menu} aria-expanded={open} onClick={() => setOpen(!open)}>

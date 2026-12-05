@@ -8,13 +8,13 @@ export default function SideQuest() {
   return (
     <section className="section" id="side-quest">
       <div className="container">
-        <div className="arcade reveal">
+        <div className="arcade">
           <div className="arcade__screen">
             <div className="arcade__scene" aria-hidden="true">
               <Sprite name="cloud" size={4} className="arcade__cloud" />
-              <Sprite name="coin" size={4} className="arcade__coin spin" />
-              <Sprite name="coin" size={4} className="arcade__coin arcade__coin--2 spin" />
-              <Sprite name="slime" size={5} className="arcade__slime hop" />
+              <Sprite name="coin" size={4} className="arcade__coin" />
+              <Sprite name="coin" size={4} className="arcade__coin arcade__coin--2" />
+              <Sprite name="slime" size={5} className="arcade__slime" />
               <div className="arcade__ground" />
             </div>
             <div className="arcade__copy">
@@ -40,7 +40,7 @@ export default function SideQuest() {
                 <li key={item}>{item}</li>
               ))}
             </ul>
-            <a className="btn btn--purple" href={`${profile.githubUrl}/Guitar-Hero-Clone`} target="_blank" rel="noreferrer">
+            <a className="btn btn--ghost" href={`${profile.githubUrl}/Guitar-Hero-Clone`} target="_blank" rel="noreferrer">
               <Sprite name="gamepad" size={2} /> {s.repoLink} ↗
             </a>
           </div>
