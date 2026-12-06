@@ -3,7 +3,7 @@ import { profile } from '../data.js'
 import { useLang } from '../i18n.jsx'
 import { disintegrate } from '../effects/disintegrate.js'
 import { prefersReducedMotion } from '../effects/useLiquidReveal.js'
-import Sprite from '../pixel/Sprite.jsx'
+import { Arrow } from './icons.jsx'
 
 export default function Contact() {
   const { t } = useLang()
@@ -24,24 +24,23 @@ export default function Contact() {
   }
 
   return (
-    <section className="section contact" id="contact">
-      <div className="container contact__inner">
-        <Sprite name="gamepad" size={5} className="contact__pad" />
-        <p className="kicker kicker--center">{t.contact.kicker}</p>
-        <h2 className="display display--sm">
-          {t.contact.titleA}
-          <span className="contact__second">{t.contact.titleB}</span>
-        </h2>
-        <div className="ctas ctas--center">
-          <a href={`mailto:${profile.email}`} className="btn btn--gold">
+    <section className="fim" id="contact" aria-labelledby="t-fim">
+      <div className="wrap">
+        <h2 id="t-fim" className="rv">{t.contact.title}</h2>
+        <p className="rv" style={{ '--d': 1 }}>{t.contact.text}</p>
+        <div className="bts rv" style={{ '--d': 2 }}>
+          <a href={`mailto:${profile.email}`} className="bt bt-claro">
             {t.contact.email}
           </a>
-          <button className="btn btn--ghost copy" onClick={copy} aria-label={`${t.contact.copy}: ${profile.email}`}>
-            <span key={copied ? 'done' : 'mail'} ref={label} className={`copy__label ${copied ? 'is-done' : ''}`}>
-              {copied ? `✓ ${t.contact.copied}` : profile.email}
-            </span>
-          </button>
+          <a href={profile.linkedinUrl} target="_blank" rel="noreferrer" className="bt bt-linha">
+            LinkedIn <Arrow />
+          </a>
         </div>
+        <button className="copiar mono rv" style={{ '--d': 3 }} onClick={copy} aria-label={`${t.contact.copy}: ${profile.email}`}>
+          <span key={copied ? 'ok' : 'mail'} ref={label} className={copied ? 'is-ok' : ''}>
+            {copied ? `✓ ${t.contact.copied}` : profile.email}
+          </span>
+        </button>
       </div>
     </section>
   )

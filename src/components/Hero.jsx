@@ -1,189 +1,182 @@
-import { useEffect, useRef, useState } from 'react'
-import { profile, stats } from '../data.js'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { profile, projects } from '../data.js'
 import { useLang } from '../i18n.jsx'
-import { useGithubActivity, timeAgo, verbs } from '../useGithub.js'
-import useLiquidReveal, { prefersReducedMotion } from '../effects/useLiquidReveal.js'
-import Sprite from '../pixel/Sprite.jsx'
+import { prefersReducedMotion } from '../effects/useLiquidReveal.js'
+import { Down } from './icons.jsx'
 
-// Used if the GitHub API does not answer.
-const fallback = [
-  { id: 'f1', type: 'PushEvent', repo: 'ProductsMicrosservice' },
-  { id: 'f2', type: 'PushEvent', repo: 'Calculadora-IMC' },
-  { id: 'f3', type: 'PushEvent', repo: 'JARVIS' },
-  { id: 'f4', type: 'PushEvent', repo: 'Crud-Hexagonal-JavaSpring' },
-]
+const CHAR_MS = 14
+const LINE_PAUSE = 260
+const RESULT_MS = 7000
 
-// Fixed star positions so the sky looks the same on every render.
-const stars = Array.from({ length: 40 }, (_, i) => ({
-  left: (i * 47) % 100,
-  top: (i * 29) % 90,
-  delay: (i % 6) * 0.6,
-  big: i % 7 === 0,
-}))
+// Agentic build: an agent "builds" the chosen project line by line in the monitor,
+// then the screen turns into the running result: the screenshot, or the API's response.
+function useMonitor(rootRef) {
+  const [index, setIndex] = useState(0)
+  const [line, setLine] = useState(0)
+  const [chars, setChars] = useState(0)
+  const [phase, setPhase] = useState('idle') // idle | build | result
+  const auto = useRef(true)
+  const script = projects[index].build
 
-// Rotating window over the activity feed. Lives in Hero so both layers stay in sync.
-function useQuestLog() {
-  const live = useGithubActivity(profile.github)
-  const items = live && live.length ? live : fallback
-  const [offset, setOffset] = useState(0)
+  const start = useCallback((i) => {
+    setIndex(i)
+    setLine(0)
+    setChars(0)
+    setPhase(prefersReducedMotion() ? 'result' : 'build')
+  }, [])
+
+  // First run when the monitor is on screen.
   useEffect(() => {
-    if (items.length <= 3 || prefersReducedMotion()) return
-    const id = setInterval(() => setOffset((o) => (o + 1) % items.length), 3600)
-    return () => clearInterval(id)
-  }, [items.length])
-  return { offset, visible: [0, 1, 2].map((i) => items[(offset + i) % items.length]).filter(Boolean) }
+    const el = rootRef.current
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        start(0)
+        io.disconnect()
+      }
+    }, { threshold: 0.25 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [rootRef, start])
+
+  useEffect(() => {
+    if (phase === 'build') {
+      if (line >= script.length) {
+        const id = setTimeout(() => setPhase('result'), 350)
+        return () => clearTimeout(id)
+      }
+      const text = script[line][1]
+      const id =
+        chars < text.length
+          ? setTimeout(() => setChars((c) => Math.min(text.length, c + 2)), CHAR_MS)
+          : setTimeout(() => {
+              setLine((l) => l + 1)
+              setChars(0)
+            }, LINE_PAUSE)
+      return () => clearTimeout(id)
+    }
+    // Until someone picks a project, the monitor walks through them on its own.
+    if (phase === 'result' && auto.current && !prefersReducedMotion()) {
+      const id = setTimeout(() => start((index + 1) % projects.length), RESULT_MS)
+      return () => clearTimeout(id)
+    }
+  }, [phase, line, chars, script, index, start])
+
+  const pick = (i) => {
+    auto.current = false
+    start(i)
+  }
+  return { index, line, chars, phase, pick, replay: () => pick(index) }
 }
 
-function QuestLog({ log, interactive }) {
-  const { lang, t } = useLang()
+function Result({ project }) {
+  if (project.image) {
+    return (
+      <div className={`result result--img fit-${project.imageFit || 'cover'}`}>
+        <img src={project.image} alt={project.name} />
+      </div>
+    )
+  }
   return (
-    <div className="questlog" data-debug="<QuestLog feed={github} />" aria-live={interactive ? 'polite' : undefined}>
-      <p className="questlog__head">
-        <span className="questlog__live" /> {t.hero.log}
+    <div className="result result--term">
+      <p className="result__cmd">
+        <span>$</span> {project.demo.cmd}
       </p>
-      <ul>
-        {log.visible.map((item, i) => (
-          <li key={item.id + '-' + log.offset} style={{ animationDelay: `${i * 70}ms` }}>
-            <span>
-              {verbs[item.type][lang]}{' '}
-              {item.url && interactive ? (
-                <a href={item.url} target="_blank" rel="noreferrer">
-                  {item.repo}
-                </a>
-              ) : (
-                <strong>{item.repo}</strong>
-              )}
-            </span>
-            {item.date && <span className="questlog__time">{timeAgo(item.date, lang)}</span>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-function PlayerCard() {
-  const { t } = useLang()
-  return (
-    <div className="player" data-debug="<PlayerCard hp={3} />">
-      <div className="player__top">
-        <span className="pixel player__tag">{t.hero.player}</span>
-        <span className="player__hearts" aria-hidden="true">
-          <Sprite name="heart" size={2} />
-          <Sprite name="heart" size={2} />
-          <Sprite name="heart" size={2} />
-        </span>
-      </div>
-      <div className="player__body">
-        <div className="player__avatar" data-debug="sprite 16×16">
-          <Sprite name="player" size={5} title="Pixel art of Pedro" />
-        </div>
-        <dl className="player__info">
-          <div>
-            <dt>{t.hero.class}</dt>
-            <dd>{t.hero.classValue}</dd>
-          </div>
-          <div>
-            <dt>{t.hero.base}</dt>
-            <dd>{profile.location}</dd>
-          </div>
-        </dl>
-      </div>
-      <ul className="stats">
-        {stats.map((s) => (
-          <li key={s.label}>
-            <span>{s.label}</span>
-            <span className={`bar bar--${s.color}`} role="img" aria-label={`${s.label}: ${s.value}/10`}>
-              {Array.from({ length: 10 }, (_, i) => (
-                <i key={i} className={i < s.value ? 'on' : ''} />
-              ))}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-// Rendered twice: once normally, once as the "debug layer" the cursor reveals.
-// Both copies share the exact same layout; only colors and annotations change.
-function HeroContent({ log, debug = false }) {
-  const { t } = useLang()
-  const tab = debug ? -1 : undefined
-  return (
-    <div className="container hero__grid">
-      <div className="hero__copy">
-        {profile.available && (
-          <span className="badge" data-debug="status: available">
-            <span className="dot" /> {t.hero.badge}
-          </span>
-        )}
-        <h1 className="display" data-debug="<h1> Bricolage 800">
-          {t.hero.title}
-        </h1>
-        <p className="lead" data-debug="<p> max 54ch">
-          {t.hero.lead}
-        </p>
-        <div className="ctas" data-debug="<Actions />">
-          <a href="#projects" className="btn btn--gold" tabIndex={tab}>
-            <Sprite name="gamepad" size={2} /> {t.hero.ctaPrimary}
-          </a>
-          <a href="#contact" className="btn btn--ghost" tabIndex={tab}>
-            {t.hero.ctaSecondary}
-          </a>
-          <span className="hero__social">
-            <a href={profile.githubUrl} target="_blank" rel="noreferrer" tabIndex={tab}>
-              GitHub
-            </a>
-            <a href={profile.linkedinUrl} target="_blank" rel="noreferrer" tabIndex={tab}>
-              LinkedIn
-            </a>
-          </span>
-        </div>
-      </div>
-
-      <div className="hero__side">
-        <PlayerCard />
-        <QuestLog log={log} interactive={!debug} />
-      </div>
+      <pre>{project.demo.out}</pre>
     </div>
   )
 }
 
 export default function Hero() {
   const { t } = useLang()
-  const host = useRef(null)
-  const layer = useRef(null)
-  const log = useQuestLog()
-  const [enabled] = useState(() => !prefersReducedMotion())
-  useLiquidReveal(host, layer, { enabled })
+  const root = useRef(null)
+  const { index, line, chars, phase, pick, replay } = useMonitor(root)
+  const p = projects[index]
+  const shown = p.build.slice(0, Math.min(p.build.length, line + 1))
+  const progress = phase === 'result' ? 100 : Math.round((line / p.build.length) * 100)
 
   return (
-    <section className="hero" id="top" ref={host}>
-      <div className="sky" aria-hidden="true">
-        {stars.map((s, i) => (
-          <i
-            key={i}
-            className={s.big ? 'big' : ''}
-            style={{ left: `${s.left}%`, top: `${s.top}%`, animationDelay: `${s.delay}s` }}
-          />
-        ))}
-      </div>
+    <section className="topo" id="top">
+      <div className="wrap">
+        {profile.available && (
+          <p className="badge rv">
+            <span className="badge__dot" /> {t.hero.badge}
+          </p>
+        )}
+        <h1>
+          <span className="rv" style={{ '--d': 1 }}>{t.hero.titleA}</span>
+          <span className="rv" style={{ '--d': 2 }}>{t.hero.titleB}</span>
+        </h1>
+        <p className="topo__sub rv" style={{ '--d': 3 }}>{t.hero.lead}</p>
+        <div className="bts rv" style={{ '--d': 4 }}>
+          <a className="bt bt-claro" href="#projects">
+            {t.hero.ctaPrimary} <Down />
+          </a>
+          <a className="bt bt-linha" href="#contact">
+            {t.hero.ctaSecondary}
+          </a>
+        </div>
 
-      <div className="hero__layer">
-        <HeroContent log={log} />
-      </div>
+        <div className="monitor rv" style={{ '--d': 5 }} ref={root}>
+          <div className={`tela ${phase === 'result' ? 'is-result' : ''}`}>
+            <div className="tela__bar">
+              <span className="tela__dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="tela__title mono">~/{p.repo}</span>
+              <span className={`tela__status mono ${phase === 'result' ? 'is-on' : ''}`} aria-live="polite">
+                <i />
+                {phase === 'result' ? t.hero.running : `${t.hero.building} ${progress}%`}
+              </span>
+            </div>
+            <div className="tela__progress" aria-hidden="true">
+              <i style={{ width: `${progress}%` }} />
+            </div>
+            <div className="tela__in">
+              <ol className="log mono" aria-hidden={phase === 'result'}>
+                {shown.map(([tool, text], i) => {
+                  const current = i === line && phase === 'build'
+                  return (
+                    <li key={p.repo + i} className={`log__line ${tool === 'test' && !current ? 'is-ok' : ''}`}>
+                      <span className="log__tool">{tool}</span>
+                      <span className="log__text">
+                        {current ? text.slice(0, chars) : text}
+                        {current && <span className="log__caret" />}
+                      </span>
+                      {!current && <span className="log__check" aria-hidden="true">✓</span>}
+                    </li>
+                  )
+                })}
+              </ol>
+              <div className="tela__result">{phase === 'result' && <Result project={p} key={p.repo} />}</div>
+            </div>
+          </div>
+          <div className="monitor__pe" aria-hidden="true" />
+          <div className="monitor__base" aria-hidden="true" />
+        </div>
 
-      <div className="hero__layer hero__layer--debug" ref={layer} aria-hidden="true" inert>
-        <span className="hero__debug-tag pixel">● {t.hero.debug} · 60 fps</span>
-        <HeroContent log={log} debug />
+        <div className="selecao">
+          <p id="sel-rot">{t.hero.pick}</p>
+          <div className="seletor" role="group" aria-labelledby="sel-rot">
+            {projects.map((proj, i) => (
+              <button key={proj.repo} type="button" className="sel" aria-pressed={i === index} onClick={() => pick(i)}>
+                {proj.name}
+              </button>
+            ))}
+          </div>
+          <div className="selecao__links">
+            <a className="ir" href={`#p-${p.repo}`}>
+              {t.hero.details(p.name)} <Down />
+            </a>
+            {phase === 'result' && (
+              <button className="ir ir--btn" onClick={replay}>
+                ↻ {t.hero.replay}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
-
-      {enabled && (
-        <p className="hero__hint" aria-hidden="true">
-          <Sprite name="cursor" size={2} /> {t.hero.hint}
-        </p>
-      )}
     </section>
   )
 }

@@ -4,10 +4,10 @@ import { useEffect } from 'react'
 // The pointer leaves a trail of "blobs". Every frame we sample a metaball field on a coarse
 // grid and turn the cells above the threshold into a clip-path for the hidden layer.
 // The coarse grid gives the liquid a pixel-art edge, on purpose.
-const CELL = 10 // px per field cell
+const DEFAULT_CELL = 10 // px per field cell
 const MAX_POINTS = 28
 
-export default function useLiquidReveal(hostRef, layerRef, { enabled = true } = {}) {
+export default function useLiquidReveal(hostRef, layerRef, { enabled = true, cell = DEFAULT_CELL } = {}) {
   useEffect(() => {
     const host = hostRef.current
     const layer = layerRef.current
@@ -69,19 +69,19 @@ export default function useLiquidReveal(hostRef, layerRef, { enabled = true } = 
         maxX = Math.max(maxX, p.x + reach)
         maxY = Math.max(maxY, p.y + reach)
       }
-      const c0 = Math.max(0, Math.floor(minX / CELL))
-      const c1 = Math.min(Math.ceil(w / CELL), Math.ceil(maxX / CELL))
-      const r0 = Math.max(0, Math.floor(minY / CELL))
-      const r1 = Math.min(Math.ceil(h / CELL), Math.ceil(maxY / CELL))
+      const c0 = Math.max(0, Math.floor(minX / cell))
+      const c1 = Math.min(Math.ceil(w / cell), Math.ceil(maxX / cell))
+      const r0 = Math.max(0, Math.floor(minY / cell))
+      const r1 = Math.min(Math.ceil(h / cell), Math.ceil(maxY / cell))
 
       let d = ''
       for (let row = r0; row < r1; row++) {
-        const cy = row * CELL + CELL / 2
+        const cy = row * cell + cell / 2
         let runStart = -1
         for (let col = c0; col <= c1; col++) {
           let on = false
           if (col < c1) {
-            const cx = col * CELL + CELL / 2
+            const cx = col * cell + cell / 2
             let f = 0
             for (const p of points) {
               const dx = cx - p.x
@@ -94,7 +94,7 @@ export default function useLiquidReveal(hostRef, layerRef, { enabled = true } = 
           }
           if (on && runStart < 0) runStart = col
           if (!on && runStart >= 0) {
-            d += `M${runStart * CELL} ${row * CELL}h${(col - runStart) * CELL}v${CELL}h${-(col - runStart) * CELL}z`
+            d += `M${runStart * cell} ${row * cell}h${(col - runStart) * cell}v${cell}h${-(col - runStart) * cell}z`
             runStart = -1
           }
         }
@@ -108,12 +108,12 @@ export default function useLiquidReveal(hostRef, layerRef, { enabled = true } = 
     const startIntro = setTimeout(() => {
       const w = host.clientWidth
       const h = host.clientHeight
-      const n = 26
+      const n = 22
       for (let i = 0; i < n; i++) {
         intro.push(
           setTimeout(() => {
             const t = i / (n - 1)
-            add(w * (0.08 + t * 0.5), h * (0.42 + Math.sin(t * Math.PI * 2) * 0.08), 54, 1)
+            add(w * (0.15 + t * 0.7), h * (0.5 + Math.sin(t * Math.PI * 2) * 0.12), Math.max(34, w * 0.09), 1)
           }, i * 28),
         )
       }
@@ -138,7 +138,7 @@ export default function useLiquidReveal(hostRef, layerRef, { enabled = true } = 
       host.removeEventListener('pointermove', onMove)
       host.removeEventListener('pointerleave', onLeave)
     }
-  }, [hostRef, layerRef, enabled])
+  }, [hostRef, layerRef, enabled, cell])
 }
 
 export const prefersReducedMotion = () =>

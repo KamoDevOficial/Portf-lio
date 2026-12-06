@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import useReveal from './effects/useReveal.js'
 import { useLang } from './i18n.jsx'
 import Sprite from './pixel/Sprite.jsx'
 import Nav from './components/Nav.jsx'
@@ -6,9 +7,8 @@ import Hero from './components/Hero.jsx'
 import About from './components/About.jsx'
 import Process from './components/Process.jsx'
 import Projects from './components/Projects.jsx'
-import Inventory from './components/Inventory.jsx'
+import Stack from './components/Stack.jsx'
 import Repos from './components/Repos.jsx'
-import SideQuest from './components/SideQuest.jsx'
 import Education from './components/Education.jsx'
 import Contact from './components/Contact.jsx'
 import Footer from './components/Footer.jsx'
@@ -33,7 +33,8 @@ function useCheatCode(onUnlock) {
 }
 
 export default function App() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
+  useReveal(lang)
   const [coins, setCoins] = useState(null)
   useCheatCode(() => {
     setCoins(Date.now())
@@ -45,12 +46,11 @@ export default function App() {
       <Nav />
       <main>
         <Hero />
-        <About />
-        <Process />
         <Projects />
-        <Inventory />
+        <Process />
+        <Stack />
         <Repos />
-        <SideQuest />
+        <About />
         <Education />
         <Contact />
       </main>

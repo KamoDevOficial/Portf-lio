@@ -1,34 +1,32 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../i18n.jsx'
-import Sprite from '../pixel/Sprite.jsx'
+import { Mark } from './icons.jsx'
 
 export default function Nav() {
   const { lang, toggle, t } = useLang()
-  const [scrolled, setScrolled] = useState(false)
+  const [full, setFull] = useState(false)
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12)
+    const onScroll = () => setFull(window.scrollY > 40)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   const links = [
-    [t.nav.about, '#about'],
-    [t.nav.process, '#process'],
     [t.nav.projects, '#projects'],
-    [t.nav.skills, '#skills'],
-    [t.nav.education, '#education'],
+    [t.nav.process, '#process'],
+    [t.nav.stack, '#stack'],
+    [t.nav.about, '#about'],
   ]
   const close = () => setOpen(false)
 
   return (
-    <header className={`nav ${scrolled ? 'nav--scrolled' : ''} ${open ? 'nav--open' : ''}`}>
-      <div className="nav__inner">
-        <a href="#top" className="nav__brand" onClick={close}>
-          <Sprite name="player" size={2} />
-          <span>Pedro Kamoda</span>
+    <header className={`nav ${full || open ? 'nav--full' : ''} ${open ? 'nav--open' : ''}`}>
+      <div className="wrap nav__in">
+        <a href="#top" className="marca" onClick={close}>
+          <Mark /> Pedro Kamoda
         </a>
         <nav className="nav__links" aria-label="Sections">
           {links.map(([label, href]) => (
@@ -37,18 +35,19 @@ export default function Nav() {
             </a>
           ))}
         </nav>
-        <button className="lang" onClick={toggle} aria-label={t.nav.langLabel} title={t.nav.langLabel}>
-          <Sprite name="globe" size={2} />
-          <span className={lang === 'en' ? 'is-on' : ''}>EN</span>
-          <span className={lang === 'pt' ? 'is-on' : ''}>PT</span>
-        </button>
-        <a href="#contact" className="btn btn--gold btn--sm nav__cta" onClick={close}>
-          {t.nav.contact}
-        </a>
-        <button className="nav__toggle" aria-label={t.nav.menu} aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span />
-          <span />
-        </button>
+        <div className="nav__end">
+          <button className="lang mono" onClick={toggle} aria-label={t.nav.langLabel} title={t.nav.langLabel}>
+            <span className={lang === 'en' ? 'is-on' : ''}>EN</span>
+            <span className={lang === 'pt' ? 'is-on' : ''}>PT</span>
+          </button>
+          <a href="#contact" className="bt bt-claro bt--sm nav__cta" onClick={close}>
+            {t.nav.contact}
+          </a>
+          <button className="nav__toggle" aria-label={t.nav.menu} aria-expanded={open} onClick={() => setOpen(!open)}>
+            <span />
+            <span />
+          </button>
+        </div>
       </div>
     </header>
   )

@@ -5,15 +5,16 @@ import { useGithubRepos, timeAgo } from '../useGithub.js'
 import { disintegrate } from '../effects/disintegrate.js'
 import { prefersReducedMotion } from '../effects/useLiquidReveal.js'
 
+// Muted language swatches that sit quietly on the dark background.
 const langColor = {
-  Java: '#ff8a3d',
-  'C#': '#9b7bff',
-  Python: '#4c8bff',
-  JavaScript: '#ffd23f',
-  TypeScript: '#4c8bff',
-  TSQL: '#ff5c9e',
-  HTML: '#2bd48f',
-  CSS: '#56c7ff',
+  Java: '#d9a066',
+  'C#': '#a08ae6',
+  Python: '#7ea6e0',
+  JavaScript: '#e3cf73',
+  TypeScript: '#7ea6e0',
+  TSQL: '#d98aa6',
+  HTML: '#e08d6b',
+  CSS: '#7fb8d9',
 }
 
 const LIMIT = 8
@@ -54,14 +55,11 @@ export default function Repos() {
   }
 
   return (
-    <section className="section section--alt" id="repos">
-      <div className="container">
-        <div className="section__head section__head--split">
-          <div>
-            <p className="kicker">{t.repos.kicker}</p>
-            <h2 className="h2">{t.repos.title}</h2>
-          </div>
-          <p className="muted section__note">{t.repos.note}</p>
+    <section className="sec" id="repos" aria-labelledby="t-repos">
+      <div className="wrap">
+        <div className="sec-cab">
+          <h2 id="t-repos" className="rv">{t.repos.title}</h2>
+          <p className="rv" style={{ '--d': 1 }}>{t.repos.text}</p>
         </div>
 
         {languages.length > 1 && (
@@ -76,7 +74,7 @@ export default function Repos() {
                 onClick={() => choose(name)}
                 aria-pressed={filter === name}
               >
-                <i style={{ background: langColor[name] || '#2bd48f' }} />
+                <i style={{ background: langColor[name] || '#8a9099' }} />
                 {name} <span>{n}</span>
               </button>
             ))}
@@ -114,7 +112,7 @@ export default function Repos() {
                 {r.description && <small>{r.description}</small>}
               </span>
               <span role="cell" className="table__lang">
-                {r.language && <i style={{ background: langColor[r.language] || '#2bd48f' }} />}
+                {r.language && <i style={{ background: langColor[r.language] || '#8a9099' }} />}
                 {r.language || '—'}
               </span>
               <span role="cell" className="table__time">
@@ -125,7 +123,7 @@ export default function Repos() {
         </div>
         {list.length > LIMIT && (
           <div className="table__more">
-            <button className="btn btn--ghost btn--sm" onClick={() => setShowAll(!showAll)}>
+            <button className="bt bt-linha" onClick={() => setShowAll(!showAll)}>
               {showAll ? t.repos.less : t.repos.more(list.length)}
             </button>
           </div>

@@ -1,16 +1,19 @@
 import { education, experience } from '../data.js'
 import { useLang } from '../i18n.jsx'
 
-function Timeline({ items }) {
+function Rows({ items }) {
   const { tr } = useLang()
   return (
-    <ul className="timeline">
+    <ul className="linhas">
       {items.map((e, i) => (
-        <li key={i}>
-          <span className="pixel muted">{tr(e.place) || e.period}</span>
-          <h3>{tr(e.title || e.role)}{e.company ? ` · ${e.company}` : ''}</h3>
-          {e.text && <p>{tr(e.text)}</p>}
-          {e.status && <span className="pill">{tr(e.status)}</span>}
+        <li key={i} className="rv" style={{ '--d': i }}>
+          <span className="mono linhas__lugar">{tr(e.place) || e.period}</span>
+          <span className="linhas__t">
+            {tr(e.title || e.role)}
+            {e.company ? `, ${e.company}` : ''}
+            {e.text && <small>{tr(e.text)}</small>}
+          </span>
+          {e.status && <span className="linhas__s">{tr(e.status)}</span>}
         </li>
       ))}
     </ul>
@@ -20,18 +23,17 @@ function Timeline({ items }) {
 export default function Education() {
   const { t } = useLang()
   return (
-    <section className="section section--grid" id="education">
-      <div className="container education">
-        {experience.length > 0 && (
-          <div>
-            <p className="kicker">{t.education.experience}</p>
-            <Timeline items={experience} />
-          </div>
-        )}
+    <section className="sec" id="education" aria-labelledby="t-edu">
+      <div className="wrap formacao">
+        <h2 id="t-edu" className="rv">{t.education.title}</h2>
         <div>
-          <p className="kicker">{t.education.kicker}</p>
-          <h2 className="h2">{t.education.title}</h2>
-          <Timeline items={education} />
+          {experience.length > 0 && (
+            <>
+              <h3 className="formacao__sub mono">{t.education.experience}</h3>
+              <Rows items={experience} />
+            </>
+          )}
+          <Rows items={education} />
         </div>
       </div>
     </section>

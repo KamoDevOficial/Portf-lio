@@ -1,30 +1,42 @@
+import { useRef, useState } from 'react'
 import { profile } from '../data.js'
 import { useLang } from '../i18n.jsx'
+import useLiquidReveal, { prefersReducedMotion } from '../effects/useLiquidReveal.js'
 import Sprite from '../pixel/Sprite.jsx'
 
+// The photo hides a pixel-art version of me; the cursor reveals it with a liquid edge.
 export default function About() {
   const { t } = useLang()
+  const host = useRef(null)
+  const layer = useRef(null)
+  const [enabled] = useState(() => !prefersReducedMotion())
+  useLiquidReveal(host, layer, { enabled, cell: 8 })
+
   return (
-    <section className="section" id="about">
-      <div className="container about">
-        <figure className="about__photo">
-          <div className="frame">
+    <section className="sec" id="about" aria-labelledby="t-about">
+      <div className="wrap sobre">
+        <figure className="sobre__foto rv">
+          <div className="foto" ref={host}>
             <img src={profile.avatar} alt={t.about.photoAlt} width="428" height="428" loading="lazy" />
+            <div className="foto__pixel" ref={layer} aria-hidden="true">
+              <Sprite name="player" size={1} />
+            </div>
           </div>
-          <Sprite name="heart" size={3} className="about__heart" />
+          {enabled && <figcaption className="mono">{t.about.hint}</figcaption>}
         </figure>
-        <div className="about__copy">
-          <p className="kicker">{t.about.kicker}</p>
-          <h2 className="h2">{t.about.title}</h2>
-          <div className="about__text">
-            {t.about.paragraphs.map((p) => (
-              <p key={p}>{p}</p>
+        <div>
+          <h2 id="t-about" className="rv">{t.about.title}</h2>
+          <div className="sobre__txt">
+            {t.about.paragraphs.map((p, i) => (
+              <p key={p} className="rv" style={{ '--d': i + 1 }}>
+                {p}
+              </p>
             ))}
           </div>
-          <dl className="facts">
+          <dl className="fatos rv" style={{ '--d': 4 }}>
             {t.about.facts.map(([k, v]) => (
               <div key={k}>
-                <dt>{k}</dt>
+                <dt className="mono">{k}</dt>
                 <dd>{v}</dd>
               </div>
             ))}
