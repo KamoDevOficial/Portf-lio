@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { profile } from '../data.js'
 import { useLang } from '../i18n.jsx'
-import { Close, Globe, Mark, Plus } from './icons.jsx'
+import { Close, Globe, Plus } from './icons.jsx'
 
 // Header with a "Menu" button that opens a full-height side panel with large, numbered links.
 export default function Nav() {
@@ -38,7 +38,7 @@ export default function Nav() {
       <header className={`nav ${full ? 'nav--full' : ''}`}>
         <div className="nav__in">
           <a href="#top" className="marca" aria-label="Pedro Kamoda">
-            <Mark /> kamoda
+            kamoda
           </a>
           <div className="nav__end">
             <button className="lang" onClick={toggle} aria-label={t.nav.langLabel} title={t.nav.langLabel}>

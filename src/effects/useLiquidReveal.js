@@ -7,7 +7,7 @@ import { useEffect } from 'react'
 const DEFAULT_CELL = 10 // px per field cell
 const MAX_POINTS = 28
 
-export default function useLiquidReveal(hostRef, layerRef, { enabled = true, cell = DEFAULT_CELL } = {}) {
+export default function useLiquidReveal(hostRef, layerRef, { enabled = true, cell = DEFAULT_CELL, introDelay = 900 } = {}) {
   useEffect(() => {
     const host = hostRef.current
     const layer = layerRef.current
@@ -28,9 +28,10 @@ export default function useLiquidReveal(hostRef, layerRef, { enabled = true, cel
     }
 
     const onMove = (e) => {
+      // The host may be scaled by a scroll transform: map screen pixels back to its own box.
       const rect = host.getBoundingClientRect()
-      const x = e.clientX - rect.left
-      const y = e.clientY - rect.top
+      const x = ((e.clientX - rect.left) * host.clientWidth) / rect.width
+      const y = ((e.clientY - rect.top) * host.clientHeight) / rect.height
       // Faster movement makes bigger drops, and we fill the gap so fast swipes stay continuous.
       if (last) {
         const dx = x - last.x
@@ -117,7 +118,7 @@ export default function useLiquidReveal(hostRef, layerRef, { enabled = true, cel
           }, i * 28),
         )
       }
-    }, 900)
+    }, introDelay)
 
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
@@ -138,7 +139,7 @@ export default function useLiquidReveal(hostRef, layerRef, { enabled = true, cel
       host.removeEventListener('pointermove', onMove)
       host.removeEventListener('pointerleave', onLeave)
     }
-  }, [hostRef, layerRef, enabled, cell])
+  }, [hostRef, layerRef, enabled, cell, introDelay])
 }
 
 export const prefersReducedMotion = () =>

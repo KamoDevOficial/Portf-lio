@@ -1,4 +1,4 @@
-// Line icons and the pixel "PK" mark.
+// Line icons.
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }
 
 export const Arrow = () => (
@@ -56,13 +56,5 @@ export const LinkedIn = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className="ic">
     <rect x="3" y="3" width="18" height="18" rx="2" {...S} />
     <path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7" {...S} />
-  </svg>
-)
-
-// "PK" drawn on an 8×6 pixel grid.
-const PK = ['11100101', '10010101', '10010110', '11100110', '10000101', '10000101']
-export const Mark = ({ className = '' }) => (
-  <svg viewBox="0 0 8 6" aria-hidden="true" className={`marca__ic ${className}`} shapeRendering="crispEdges">
-    {PK.flatMap((row, y) => [...row].map((on, x) => (on === '1' ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="currentColor" /> : null)))}
   </svg>
 )

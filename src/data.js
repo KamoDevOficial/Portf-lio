@@ -36,6 +36,7 @@ export const ui = {
       ctaPrimary: 'See projects',
       scroll: 'Scroll to the about section',
       available: 'Open to full stack roles',
+      hint: 'Move the cursor over the face',
     },
     about: {
       title: 'About me',
@@ -46,7 +47,6 @@ export const ui = {
         'I study Computer Engineering and treat every project as a lab, taking a concept from class and turning it into working code.',
         'I also have a degree in Journalism, which helps me write clear docs and explain technical decisions to people outside tech. Off the clock, I make 2D games.',
       ],
-      hint: 'Move the cursor over the photo',
       photoAlt: 'Photo of Pedro Kamoda',
       education: 'Education',
     },
@@ -108,6 +108,7 @@ export const ui = {
       ctaPrimary: 'Ver projetos',
       scroll: 'Rolar até a seção sobre',
       available: 'Aberto a vagas full stack',
+      hint: 'Passe o cursor sobre o rosto',
     },
     about: {
       title: 'Sobre mim',
@@ -118,7 +119,6 @@ export const ui = {
         'Estudo Engenharia de Computação e uso cada projeto como laboratório: pego o conceito da aula e transformo em código funcionando.',
         'Também sou formado em Jornalismo, o que me ajuda a escrever documentação clara e a explicar decisões técnicas para quem não é da área. Fora do expediente, faço jogos 2D.',
       ],
-      hint: 'Passe o cursor sobre a foto',
       photoAlt: 'Foto de Pedro Kamoda',
       education: 'Formação',
     },

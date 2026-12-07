@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../i18n.jsx'
-import { Mark } from './icons.jsx'
 
 // Short boot screen: waits for the fonts (at most ~1.4s) so the first frame is the real one.
 export default function Loader() {
@@ -24,7 +23,7 @@ export default function Loader() {
   if (state === 'gone') return null
   return (
     <div className={`loader ${state === 'out' ? 'is-out' : ''}`} aria-hidden="true">
-      <Mark className="loader__mark" />
+      <span className="loader__marca">kamoda</span>
       <span className="loader__txt">{t.loading}</span>
     </div>
   )

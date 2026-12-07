@@ -1,0 +1,313 @@
+import { useEffect, useRef, useState } from 'react'
+import useLiquidReveal, { prefersReducedMotion } from './useLiquidReveal.js'
+
+// The GitHub avatar, cut out of its white circle in the browser, with a cybernetic version
+// generated from it: duotone skin, neon edges, circuit traces, plate seams and a glowing eye.
+// Layers: base cut-out · cyber again (revealed by a scanning band) · cyber (revealed by the
+// liquid cursor) · an animated wireframe dome over the head.
+const S = 428 // source size
+const K = 2 // canvas scale
+const N = S * K
+const EYE_L = [165, 182]
+const EYE_R = [247, 182]
+
+const hash = (n) => {
+  const s = Math.sin(n * 91.3458) * 47453.5453
+  return s - Math.floor(s)
+}
+
+function cutout(img) {
+  const c = document.createElement('canvas')
+  c.width = c.height = S
+  const ctx = c.getContext('2d', { willReadFrequently: true })
+  ctx.drawImage(img, 0, 0, S, S)
+  const im = ctx.getImageData(0, 0, S, S)
+  const d = im.data
+  const mask = new Float32Array(S * S).fill(1)
+  const R = S / 2
+  const light = (i) => d[i * 4] > 200 && d[i * 4 + 1] > 200 && d[i * 4 + 2] > 192
+  // Outside the circle (and the ring itself) goes away.
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) if (Math.hypot(x - R + 0.5, y - R + 0.5) > R - 9) mask[y * S + x] = 0
+  // Flood the white background inside the ring from seeds along its edge.
+  const seen = new Uint8Array(S * S)
+  const stack = []
+  for (let a = 0; a < 360; a += 2) {
+    const x = Math.round(R + Math.cos((a * Math.PI) / 180) * (R - 12))
+    const y = Math.round(R + Math.sin((a * Math.PI) / 180) * (R - 12))
+    const i = y * S + x
+    if (light(i)) stack.push(i)
+  }
+  while (stack.length) {
+    const i = stack.pop()
+    if (seen[i]) continue
+    seen[i] = 1
+    if (!light(i)) continue
+    mask[i] = 0
+    const x = i % S
+    if (x > 0) stack.push(i - 1)
+    if (x < S - 1) stack.push(i + 1)
+    if (i >= S) stack.push(i - S)
+    if (i < S * (S - 1)) stack.push(i + S)
+  }
+  // Shrink the mask by a pixel (drops the light fringe), then soften the edge.
+  const core = new Float32Array(S * S)
+  for (let y = 1; y < S - 1; y++)
+    for (let x = 1; x < S - 1; x++) {
+      let m = 1
+      for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) m = Math.min(m, mask[(y + j) * S + x + k])
+      core[y * S + x] = m
+    }
+  const soft = new Float32Array(S * S)
+  for (let y = 1; y < S - 1; y++)
+    for (let x = 1; x < S - 1; x++) {
+      let t = 0
+      for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) t += core[(y + j) * S + x + k]
+      soft[y * S + x] = t / 9
+    }
+  const ease = (v) => {
+    const f = Math.min(1, Math.max(0, v))
+    return f * f * (3 - 2 * f)
+  }
+  // Fade the bottom and the lower arc, where the circle cut the shoulders.
+  for (let y = 0; y < S; y++) {
+    const fade = ease((400 - y) / 110)
+    for (let x = 0; x < S; x++) {
+      const i = y * S + x
+      const edge = y > R * 0.9 ? ease((R - 9 - Math.hypot(x - R, y - R)) / 46) : 1
+      soft[i] *= fade * edge
+      d[i * 4 + 3] = Math.round(d[i * 4 + 3] * soft[i])
+    }
+  }
+  ctx.putImageData(im, 0, 0)
+  return { canvas: c, data: d, alpha: soft }
+}
+
+function cyber({ data, alpha }) {
+  // Pixel pass at source size: duotone plus Sobel edges.
+  const c = document.createElement('canvas')
+  c.width = c.height = S
+  const ctx = c.getContext('2d')
+  const out = ctx.createImageData(S, S)
+  const o = out.data
+  const lum = new Float32Array(S * S)
+  for (let i = 0; i < S * S; i++) lum[i] = (data[i * 4] * 0.3 + data[i * 4 + 1] * 0.59 + data[i * 4 + 2] * 0.11) / 255
+  for (let y = 1; y < S - 1; y++)
+    for (let x = 1; x < S - 1; x++) {
+      const i = y * S + x
+      if (alpha[i] < 0.02) continue
+      const gx = lum[i - S + 1] + 2 * lum[i + 1] + lum[i + S + 1] - lum[i - S - 1] - 2 * lum[i - 1] - lum[i + S - 1]
+      const gy = lum[i + S - 1] + 2 * lum[i + S] + lum[i + S + 1] - lum[i - S - 1] - 2 * lum[i - S] - lum[i - S + 1]
+      const e = Math.min(1, Math.hypot(gx, gy) * 1.6)
+      const l = Math.pow(lum[i], 1.25)
+      // Deep green-black to steel teal, edges in signal green.
+      o[i * 4] = 10 + l * 70 + e * 120
+      o[i * 4 + 1] = 16 + l * 120 + e * 140
+      o[i * 4 + 2] = 18 + l * 105 + e * 40
+      o[i * 4 + 3] = Math.round(255 * alpha[i])
+    }
+  ctx.putImageData(out, 0, 0)
+
+  // Vector pass at 2×, painted only where the portrait is opaque.
+  const big = document.createElement('canvas')
+  big.width = big.height = N
+  const b = big.getContext('2d')
+  b.imageSmoothingQuality = 'high'
+  b.drawImage(c, 0, 0, N, N)
+  b.globalCompositeOperation = 'source-atop'
+  b.scale(K, K)
+
+  // Scanlines.
+  b.fillStyle = 'rgba(0,0,0,0.22)'
+  for (let y = 0; y < S; y += 2.5) b.fillRect(0, y, S, 0.8)
+
+  b.lineCap = 'round'
+  b.lineJoin = 'round'
+  b.shadowColor = 'rgba(143,209,106,0.9)'
+  b.shadowBlur = 6
+
+  // Plate seams across the face.
+  b.strokeStyle = 'rgba(190,255,160,0.75)'
+  b.lineWidth = 1.1
+  const seams = [
+    [[214, 70], [214, 128], [206, 146]],
+    [[128, 150], [150, 226], [182, 262], [214, 268]],
+    [[300, 150], [282, 226], [248, 262], [214, 268]],
+    [[120, 120], [168, 104], [214, 112]],
+  ]
+  for (const pts of seams) {
+    b.beginPath()
+    pts.forEach(([x, y], k) => (k ? b.lineTo(x, y) : b.moveTo(x, y)))
+    b.stroke()
+  }
+
+  // Circuit traces: short orthogonal and diagonal runs ending in pads.
+  b.strokeStyle = 'rgba(160,240,130,0.85)'
+  b.fillStyle = 'rgba(200,255,170,0.95)'
+  b.lineWidth = 0.9
+  const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1], [0.7, 0.7], [-0.7, 0.7]]
+  for (let n = 0; n < 34; n++) {
+    let x = 120 + hash(n) * 190
+    let y = 40 + hash(n + 50) * 250
+    if (Math.hypot(x - EYE_L[0], y - EYE_L[1]) < 26 || Math.hypot(x - EYE_R[0], y - EYE_R[1]) < 26) continue
+    b.beginPath()
+    b.moveTo(x, y)
+    let dir = Math.floor(hash(n + 9) * 4)
+    const segs = 2 + Math.floor(hash(n + 3) * 3)
+    for (let k = 0; k < segs; k++) {
+      const len = 8 + hash(n * 7 + k) * 20
+      x += dirs[dir][0] * len
+      y += dirs[dir][1] * len
+      b.lineTo(x, y)
+      dir = (dir + (hash(n + k * 13) > 0.5 ? 1 : 5)) % dirs.length
+    }
+    b.stroke()
+    b.beginPath()
+    b.arc(x, y, 1.6, 0, Math.PI * 2)
+    b.fill()
+  }
+
+  // Eyes: a red optic on the left, a targeting ring on the right.
+  b.shadowBlur = 0
+  const red = b.createRadialGradient(EYE_L[0], EYE_L[1], 0, EYE_L[0], EYE_L[1], 22)
+  red.addColorStop(0, 'rgba(255,240,230,1)')
+  red.addColorStop(0.18, 'rgba(255,70,60,1)')
+  red.addColorStop(0.55, 'rgba(200,20,30,0.55)')
+  red.addColorStop(1, 'rgba(200,20,30,0)')
+  b.fillStyle = red
+  b.beginPath()
+  b.arc(EYE_L[0], EYE_L[1], 22, 0, Math.PI * 2)
+  b.fill()
+  b.shadowColor = 'rgba(143,209,106,1)'
+  b.shadowBlur = 8
+  b.strokeStyle = 'rgba(200,255,170,0.95)'
+  b.lineWidth = 1.2
+  b.beginPath()
+  b.arc(EYE_R[0], EYE_R[1], 11, 0, Math.PI * 2)
+  b.stroke()
+  b.beginPath()
+  b.arc(EYE_R[0], EYE_R[1], 3, 0, Math.PI * 2)
+  b.fillStyle = 'rgba(220,255,200,1)'
+  b.fill()
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2
+    b.beginPath()
+    b.moveTo(EYE_R[0] + Math.cos(a) * 15, EYE_R[1] + Math.sin(a) * 15)
+    b.lineTo(EYE_R[0] + Math.cos(a) * 22, EYE_R[1] + Math.sin(a) * 22)
+    b.stroke()
+  }
+  return big
+}
+
+// Wireframe dome around the head: meridians turn slowly, a bright ring scans down.
+function drawWire(ctx, t) {
+  ctx.clearRect(0, 0, N, N)
+  ctx.save()
+  ctx.scale(K, K)
+  const cx = 214
+  const cy = 176
+  const rx = 136
+  const ry = 170
+  ctx.lineWidth = 0.6
+  const spin = t * 0.00018
+  for (let k = 0; k < 14; k++) {
+    const a = ((k / 14) * Math.PI + spin) % Math.PI
+    const w = rx * Math.cos(a)
+    const front = Math.sin(a)
+    ctx.strokeStyle = `rgba(160,230,130,${0.05 + front * 0.16})`
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, Math.abs(w), ry, 0, Math.PI, Math.PI * 2)
+    ctx.stroke()
+  }
+  for (let k = 1; k < 9; k++) {
+    const lat = (k / 9) * (Math.PI / 2)
+    const y = cy - ry * Math.sin(lat)
+    const hw = rx * Math.cos(lat)
+    ctx.strokeStyle = 'rgba(160,230,130,0.13)'
+    ctx.beginPath()
+    ctx.ellipse(cx, y, hw, hw * 0.12, 0, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  // Scanning ring.
+  const p = (t % 4200) / 4200
+  const lat = Math.PI / 2 - p * (Math.PI / 2 + 0.25)
+  const y = cy - ry * Math.sin(lat)
+  const hw = rx * Math.cos(lat)
+  ctx.strokeStyle = `rgba(190,255,160,${0.6 * Math.sin(p * Math.PI)})`
+  ctx.lineWidth = 1.2
+  ctx.beginPath()
+  ctx.ellipse(cx, y, hw, hw * 0.12, 0, 0, Math.PI * 2)
+  ctx.stroke()
+  // Base ring.
+  ctx.strokeStyle = 'rgba(160,230,130,0.22)'
+  ctx.lineWidth = 0.8
+  ctx.beginPath()
+  ctx.ellipse(cx, cy, rx, rx * 0.12, 0, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+}
+
+export default function CyberPortrait({ src, alt }) {
+  const host = useRef(null)
+  const base = useRef(null)
+  const layer = useRef(null)
+  const scan = useRef(null)
+  const wire = useRef(null)
+  const [ready, setReady] = useState(false)
+  const [enabled] = useState(() => !prefersReducedMotion())
+  useLiquidReveal(host, layer, { enabled: enabled && ready, cell: 7, introDelay: 1400 })
+
+  useEffect(() => {
+    let alive = true
+    const img = new Image()
+    img.onload = () => {
+      if (!alive) return
+      const cut = cutout(img)
+      const cyb = cyber(cut)
+      for (const [ref, source] of [[base, cut.canvas], [layer, cyb], [scan, cyb]]) {
+        const ctx = ref.current.getContext('2d')
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(source, 0, 0, N, N)
+      }
+      setReady(true)
+    }
+    img.src = src
+    return () => {
+      alive = false
+    }
+  }, [src])
+
+  useEffect(() => {
+    if (!ready) return
+    const ctx = wire.current.getContext('2d')
+    if (!enabled) {
+      drawWire(ctx, 1200)
+      return
+    }
+    let raf = 0
+    let last = 0
+    let visible = true
+    const loop = (now) => {
+      raf = requestAnimationFrame(loop)
+      if (!visible || now - last < 33) return
+      last = now
+      drawWire(ctx, now)
+    }
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
+    io.observe(wire.current)
+    raf = requestAnimationFrame(loop)
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+    }
+  }, [ready, enabled])
+
+  return (
+    <div className={`retrato ${ready ? 'is-ready' : ''}`} ref={host} role="img" aria-label={alt}>
+      <canvas ref={base} width={N} height={N} className="retrato__base" aria-hidden="true" />
+      <canvas ref={scan} width={N} height={N} className="retrato__scan" aria-hidden="true" />
+      <canvas ref={layer} width={N} height={N} className="retrato__cyber" aria-hidden="true" />
+      <canvas ref={wire} width={N} height={N} className="retrato__wire" aria-hidden="true" />
+    </div>
+  )
+}

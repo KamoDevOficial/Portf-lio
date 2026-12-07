@@ -1,15 +1,9 @@
-import { useRef, useState } from 'react'
-import { education, profile } from '../data.js'
+import { education } from '../data.js'
 import { useLang } from '../i18n.jsx'
-import useLiquidReveal, { prefersReducedMotion } from '../effects/useLiquidReveal.js'
 import Sprite from '../pixel/Sprite.jsx'
 
 export default function About() {
   const { t, tr } = useLang()
-  const host = useRef(null)
-  const layer = useRef(null)
-  const [enabled] = useState(() => !prefersReducedMotion())
-  useLiquidReveal(host, layer, { enabled, cell: 8 })
 
   return (
     <section className="sec" id="about" aria-labelledby="t-about">
@@ -26,16 +20,10 @@ export default function About() {
               <p key={p}>{p}</p>
             ))}
           </div>
-          <figure className="sobre__foto">
-            {/* The photo hides a pixel-art version of me; the cursor reveals it. */}
-            <div className="foto" ref={host}>
-              <img src={profile.avatar} alt={t.about.photoAlt} width="428" height="428" loading="lazy" />
-              <div className="foto__pixel" ref={layer} aria-hidden="true">
-                <Sprite name="player" size={1} />
-              </div>
-            </div>
-            {enabled && <figcaption>{t.about.hint}</figcaption>}
-          </figure>
+          {/* The same face as the hero, as the player sprite of a 2D game. */}
+          <div className="sobre__pixel" aria-hidden="true">
+            <Sprite name="player" size={1} />
+          </div>
         </div>
 
         <div className="formacao rv" style={{ '--d': 2 }}>
