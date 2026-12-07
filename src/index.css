@@ -150,9 +150,9 @@ h1, h2, h3 { text-wrap: balance; }
 .sobre__txt { display: grid; gap: 18px; color: var(--fg2); font-size: 0.98rem; }
 .sobre__lead { font-size: clamp(1.25rem, 2vw, 1.7rem); line-height: 1.42; color: var(--fg); letter-spacing: -0.015em; }
 .sobre__lead strong { font-weight: 700; color: #fff; }
-.sobre__pixel { display: grid; place-items: center; justify-self: center; width: min(100%, 230px); aspect-ratio: 1; border-radius: 50%; background: linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px) 0 0 / 12px 12px, #24331f; box-shadow: 0 0 0 1px var(--fio2), 0 0 0 8px var(--bg2), 0 0 0 9px var(--fio); overflow: hidden; }
-.sobre__pixel svg { width: 62%; height: auto; margin-top: 10%; animation: pula 1.6s steps(2) infinite; }
-@keyframes pula { 50% { transform: translateY(-3%); } }
+.sobre__foto { margin: 0; justify-self: center; width: min(100%, 240px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #f4f2ee; box-shadow: 0 0 0 1px var(--fio2), 0 0 0 8px var(--bg2), 0 0 0 9px var(--fio); }
+.sobre__foto img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.07); transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.sobre__foto:hover img { transform: scale(1.12); }
 .formacao { max-width: 1000px; margin-top: 40px; padding-top: 36px; border-top: 1px solid var(--fio); display: grid; grid-template-columns: 220px 1fr; gap: 24px; }
 .formacao h3 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
 .formacao ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
@@ -313,7 +313,7 @@ a.table__row:hover { background: var(--bg2); }
 
 @media (max-width: 960px) {
   .sobre, .processo, .proj, .rodape__in { grid-template-columns: 1fr; }
-  .sobre__pixel { justify-self: start; order: -1; width: 160px; }
+  .sobre__foto { justify-self: start; order: -1; width: 160px; }
   .processo__console { position: static; }
   .formacao { grid-template-columns: 1fr; }
   .grade { grid-template-columns: repeat(2, 1fr); }

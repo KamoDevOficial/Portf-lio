@@ -1,6 +1,5 @@
-import { education } from '../data.js'
+import { education, profile } from '../data.js'
 import { useLang } from '../i18n.jsx'
-import Sprite from '../pixel/Sprite.jsx'
 
 export default function About() {
   const { t, tr } = useLang()
@@ -20,10 +19,9 @@ export default function About() {
               <p key={p}>{p}</p>
             ))}
           </div>
-          {/* The same face as the hero, as the player sprite of a 2D game. */}
-          <div className="sobre__pixel" aria-hidden="true">
-            <Sprite name="player" size={1} />
-          </div>
+          <figure className="sobre__foto">
+            <img src={profile.avatar} alt={t.about.photoAlt} width="428" height="428" loading="lazy" decoding="async" />
+          </figure>
         </div>
 
         <div className="formacao rv" style={{ '--d': 2 }}>
