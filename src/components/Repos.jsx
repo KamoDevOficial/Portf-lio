@@ -57,10 +57,8 @@ export default function Repos() {
   return (
     <section className="sec" id="repos" aria-labelledby="t-repos">
       <div className="wrap">
-        <div className="sec-cab">
-          <h2 id="t-repos" className="rv">{t.repos.title}</h2>
-          <p className="rv" style={{ '--d': 1 }}>{t.repos.text}</p>
-        </div>
+        <h2 id="t-repos" className="titulo titulo--centro rv">{t.repos.title}</h2>
+        <p className="sub-centro rv" style={{ '--d': 1 }}>{t.repos.text}</p>
 
         {languages.length > 1 && (
           <div className="filters" role="toolbar" aria-label={t.repos.lang}>
@@ -123,7 +121,7 @@ export default function Repos() {
         </div>
         {list.length > LIMIT && (
           <div className="table__more">
-            <button className="bt bt-linha" onClick={() => setShowAll(!showAll)}>
+            <button className="bq" onClick={() => setShowAll(!showAll)}>
               {showAll ? t.repos.less : t.repos.more(list.length)}
             </button>
           </div>

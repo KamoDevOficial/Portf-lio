@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { profile } from '../data.js'
 import { useLang } from '../i18n.jsx'
-import { Mark } from './icons.jsx'
+import { Close, Globe, Mark, Plus } from './icons.jsx'
 
+// Header with a "Menu" button that opens a full-height side panel with large, numbered links.
 export default function Nav() {
   const { lang, toggle, t } = useLang()
-  const [full, setFull] = useState(false)
   const [open, setOpen] = useState(false)
+  const [full, setFull] = useState(false)
+  const first = useRef(null)
+  const button = useRef(null)
 
   useEffect(() => {
     const onScroll = () => setFull(window.scrollY > 40)
@@ -14,41 +18,66 @@ export default function Nav() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const links = [
-    [t.nav.projects, '#projects'],
-    [t.nav.process, '#process'],
-    [t.nav.stack, '#stack'],
-    [t.nav.about, '#about'],
-  ]
+  useEffect(() => {
+    if (!open) return
+    first.current?.focus()
+    document.body.style.overflow = 'hidden'
+    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKey)
+      button.current?.focus()
+    }
+  }, [open])
+
   const close = () => setOpen(false)
 
   return (
-    <header className={`nav ${full || open ? 'nav--full' : ''} ${open ? 'nav--open' : ''}`}>
-      <div className="wrap nav__in">
-        <a href="#top" className="marca" onClick={close}>
-          <Mark /> Pedro Kamoda
-        </a>
-        <nav className="nav__links" aria-label="Sections">
-          {links.map(([label, href]) => (
-            <a key={href} href={href} onClick={close}>
+    <>
+      <header className={`nav ${full ? 'nav--full' : ''}`}>
+        <div className="nav__in">
+          <a href="#top" className="marca" aria-label="Pedro Kamoda">
+            <Mark /> kamoda
+          </a>
+          <div className="nav__end">
+            <button className="lang" onClick={toggle} aria-label={t.nav.langLabel} title={t.nav.langLabel}>
+              <Globe /> {lang.toUpperCase()}
+            </button>
+            <button className="menu-bt" ref={button} onClick={() => setOpen(true)} aria-expanded={open} aria-controls="painel">
+              {t.nav.menu} <Plus />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className={`veu ${open ? 'is-open' : ''}`} onClick={close} aria-hidden="true" />
+      <aside className={`painel ${open ? 'is-open' : ''}`} id="painel" aria-hidden={!open} inert={!open}>
+        <div className="painel__top">
+          <button className="lang lang--dark" onClick={toggle} aria-label={t.nav.langLabel}>
+            <Globe /> {lang.toUpperCase()}
+          </button>
+          <button className="painel__fechar cantos" onClick={close}>
+            {t.nav.close} <Close />
+          </button>
+        </div>
+        <nav className="painel__nav" aria-label={t.nav.menu}>
+          {t.nav.items.map(([label, href], i) => (
+            <a key={href} href={href} onClick={close} ref={i === 0 ? first : undefined} style={{ '--i': i }}>
               {label}
+              <sup>{String(i + 1).padStart(2, '0')}</sup>
             </a>
           ))}
         </nav>
-        <div className="nav__end">
-          <button className="lang mono" onClick={toggle} aria-label={t.nav.langLabel} title={t.nav.langLabel}>
-            <span className={lang === 'en' ? 'is-on' : ''}>EN</span>
-            <span className={lang === 'pt' ? 'is-on' : ''}>PT</span>
-          </button>
-          <a href="#contact" className="bt bt-claro bt--sm nav__cta" onClick={close}>
-            {t.nav.contact}
-          </a>
-          <button className="nav__toggle" aria-label={t.nav.menu} aria-expanded={open} onClick={() => setOpen(!open)}>
-            <span />
-            <span />
-          </button>
+        <div className="painel__social">
+          <p>{t.nav.social}</p>
+          <div>
+            <a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub</a>
+            <a href={profile.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn</a>
+            <a href={`mailto:${profile.email}`}>E-mail</a>
+          </div>
         </div>
-      </div>
-    </header>
+      </aside>
+    </>
   )
 }

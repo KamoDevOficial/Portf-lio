@@ -7,11 +7,11 @@ import Hero from './components/Hero.jsx'
 import About from './components/About.jsx'
 import Process from './components/Process.jsx'
 import Projects from './components/Projects.jsx'
-import Stack from './components/Stack.jsx'
+import Skills from './components/Skills.jsx'
 import Repos from './components/Repos.jsx'
-import Education from './components/Education.jsx'
-import Contact from './components/Contact.jsx'
 import Footer from './components/Footer.jsx'
+import Loader from './components/Loader.jsx'
+import AsciiField from './effects/AsciiField.jsx'
 
 // Easter egg: ↑ ↑ ↓ ↓ ← → ← → B A makes it rain coins.
 const code = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']
@@ -43,16 +43,16 @@ export default function App() {
 
   return (
     <>
+      <Loader />
+      <AsciiField />
       <Nav />
       <main>
         <Hero />
-        <Projects />
-        <Process />
-        <Stack />
-        <Repos />
         <About />
-        <Education />
-        <Contact />
+        <Process />
+        <Skills />
+        <Projects />
+        <Repos />
       </main>
       <Footer />
       {coins && (
