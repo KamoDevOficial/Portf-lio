@@ -6,6 +6,7 @@ export const profile = {
   name: 'Pedro Kamoda',
   location: 'São Paulo, SP',
   avatar: '/avatar.png',
+  portrait: '/portrait.jpg', // hero photo (LinkedIn); crop and eye points live in CyberPortrait.jsx
   email: 'pedrokamoda@gmail.com',
   github: 'pedrokamodaoficial',
   githubUrl: 'https://github.com/pedrokamodaoficial',

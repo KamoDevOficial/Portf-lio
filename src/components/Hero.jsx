@@ -52,7 +52,7 @@ export default function Hero() {
         </h1>
 
         <div className="hero__foto">
-          <CyberPortrait src={profile.avatar} alt={t.about.photoAlt} />
+          <CyberPortrait src={profile.portrait} alt={t.about.photoAlt} />
         </div>
 
         {/* Outline copy in front of the portrait, so the name still reads where the face covers it. */}
