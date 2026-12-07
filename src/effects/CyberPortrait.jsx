@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import useLiquidReveal, { prefersReducedMotion } from './useLiquidReveal.js'
 
-// The LinkedIn photo, keyed off its blue backdrop in the browser, with a cybernetic version
+// The portrait photo, keyed off its blue backdrop in the browser, with a cybernetic version
 // generated from it: duotone skin, neon edges, circuit traces, plate seams and a glowing eye.
 // Layers: base cut-out · cyber again (revealed by a scanning band) · cyber (revealed by the
 // liquid cursor) · an animated wireframe dome over the head.
 //
-// CROP is the square taken from the source photo, in its own pixels; CIRCLE is the round
-// frame the photo came in. Drawing coordinates below use a 428-unit design space over CROP.
-const CROP = { x: 72, y: 40, size: 700 }
-const CIRCLE = { x: 422, y: 433, r: 422 }
+// CROP is the square taken from the source photo, in its own pixels (it runs a little past the
+// photo's left and right edges; that strip is filled with backdrop blue and keyed out). CIRCLE
+// is a round frame that fades the shoulders. Drawing coordinates below use a 428-unit design
+// space over CROP.
+const CROP = { x: -34, y: 58, size: 910 }
+const CIRCLE = { x: 421, y: 569, r: 549 }
+const BACKDROP = 'rgb(28, 62, 214)'
 const S = CROP.size // working size
 const U = 428 // design units
 const N = 900 // canvas size
@@ -29,6 +32,8 @@ function cutout(img) {
   const c = document.createElement('canvas')
   c.width = c.height = S
   const ctx = c.getContext('2d', { willReadFrequently: true })
+  ctx.fillStyle = BACKDROP
+  ctx.fillRect(0, 0, S, S)
   ctx.drawImage(img, CROP.x, CROP.y, S, S, 0, 0, S, S)
   const im = ctx.getImageData(0, 0, S, S)
   const d = im.data
