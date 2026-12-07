@@ -33,7 +33,7 @@ Todo o texto fica em `src/data.js`, em inglês (`en`) e português (`pt`): perfi
 
 - **Projetos:** cada item aceita `image` (coloque o arquivo em `public/projects/`), `snippet`, `tags` e `color` (verde, amarelo, laranja, rosa, azul).
 - **Experiência:** preencha o array `experience` com dados do LinkedIn. A seção aparece sozinha quando houver itens.
-- **Foto:** troque `public/avatar.png`.
+- **Foto:** troque `public/avatar.webp`.
 
 A atividade recente e a tabela de repositórios vêm da API pública do GitHub, no navegador. Se a API falhar, o site usa uma lista fixa ou esconde a tabela.
 

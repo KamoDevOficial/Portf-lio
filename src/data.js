@@ -5,7 +5,7 @@
 export const profile = {
   name: 'Pedro Kamoda',
   location: 'São Paulo, SP',
-  avatar: '/avatar.png',
+  avatar: '/avatar.webp',
   email: 'pedrokamoda@gmail.com',
   github: 'pedrokamodaoficial',
   githubUrl: 'https://github.com/pedrokamodaoficial',
